@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>BondEdu | Ikatan Kimia — Kelompok 3</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --teal: #0d9488; --teal-dark: #0f766e; --teal-light: #99f6e4;
+      --amber: #f59e0b; --amber-dark: #d97706;
+      --slate: #0f172a; --slate2: #1e293b; --slate3: #334155;
+      --card-bg: rgba(255,255,255,0.88);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; scroll-behavior:smooth; }
+    body { font-family:'DM Sans',sans-serif; background:linear-gradient(135deg,#f0fdfa 0%,#fef3c7 50%,#e0f2fe 100%); background-attachment:fixed; }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar { background:linear-gradient(145deg,#0f172a 0%,#134e4a 100%);transition:width .2s ease;box-shadow:4px 0 25px rgba(0,0,0,0.2);overflow-y:auto;overflow-x:visible;position:relative;width:280px;min-width:70px;max-width:400px; }
+    .sidebar.collapsed { width:70px!important;min-width:70px!important; }
+    .sidebar.collapsed .sidebar-item span,.sidebar.collapsed .logo-text { display:none; }
+    .sidebar.collapsed .sidebar-item { justify-content:center;gap:0;padding:12px 0;margin:6px 8px; }
+    .sidebar-item { display:flex;align-items:center;gap:12px;padding:12px 20px;margin:6px 12px;border-radius:14px;transition:all .2s;color:#94a3b8;cursor:pointer;white-space:nowrap; }
+    .sidebar-item:hover { background:#134e4a;color:white;transform:translateX(3px); }
+    .sidebar-item.active { background:#0d9488;color:white;box-shadow:0 6px 14px rgba(13,148,136,0.5); }
+    .resize-handle { position:absolute;right:-5px;top:0;width:8px;height:100%;cursor:ew-resize;background:transparent;z-index:100; }
+    .resize-handle:hover { background:rgba(13,148,136,0.5); }
+    .toggle-sidebar-btn { position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#134e4a;border-radius:30px;padding:8px 12px;color:white;cursor:pointer;z-index:101;font-size:12px;white-space:nowrap; }
+    .sidebar.collapsed .toggle-sidebar-btn { left:35px;transform:none;writing-mode:vertical-rl;padding:12px 6px; }
+
+    /* ===== GLASS CARD ===== */
+    .glass-card { background:rgba(255,255,255,0.88);backdrop-filter:blur(8px);border-radius:1.5rem;border:1px solid rgba(255,255,255,0.5);box-shadow:0 8px 25px -6px rgba(0,0,0,0.1); }
+    .theory-card { cursor:pointer;transition:all .2s;background:white;border-radius:1rem; }
+    .theory-card:hover { transform:translateY(-3px);box-shadow:0 10px 20px -8px rgba(0,0,0,0.2); }
+    .detail-content { display:none;margin-top:12px;padding:12px;background:#f0fdfa;border-radius:1rem;border-left:4px solid #0d9488; }
+    .detail-content.show { display:block;animation:slideDown .25s; }
+    @keyframes slideDown { from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)} }
+    .page { display:none;animation:fadeIn .35s ease; }
+    .page.active { display:block; }
+    .menu-toggle { display:none; }
+    @media (max-width:768px) {
+      .sidebar { position:fixed;z-index:50;height:100%;transform:translateX(-100%);transition:transform .3s ease;width:280px!important; }
+      .sidebar.mobile-open { transform:translateX(0); }
+      .resize-handle,.toggle-sidebar-btn { display:none; }
+      .menu-toggle { display:block; }
+      .main-content { margin-left:0!important;width:100%; }
+    }
+    .quiz-option { transition:all .15s;cursor:pointer; }
+    .quiz-option:hover:not(:disabled) { background-color:#f0fdfa; }
+    .bond-card { background:white;border-radius:1rem;padding:8px 4px;text-align:center;cursor:pointer;transition:.2s;border:2px solid #e2e8f0; }
+    .bond-card.active { border-color:#0d9488;background:#f0fdfa;transform:scale(0.98); }
+    .video-wrapper { position:relative;padding-bottom:56.25%;height:0;border-radius:1rem;overflow:hidden;background:#0f172a; }
+    .video-wrapper iframe { position:absolute;top:0;left:0;width:100%;height:100%; }
+  </style>
+</head>
+<body>
+
+<!-- ========== MAIN APP ========== -->
+<div id="main-app" class="flex" style="height:100vh;">
+  <!-- Sidebar -->
+  <div class="sidebar flex-shrink-0 flex flex-col" id="sidebar">
+    <div class="resize-handle" id="resizeHandle"></div>
+    <div class="p-4 flex items-center gap-3 border-b border-teal-900">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#0d9488,#0891b2);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </div>
+      <span class="logo-text font-black text-white text-lg" style="font-family:'Syne',sans-serif;">BondEdu</span>
+    </div>
+    <nav id="sidebar-menu" class="flex-1 py-3 overflow-y-auto"></nav>
+    <div class="toggle-sidebar-btn" id="toggleSidebarBtn">◀ Sembunyikan</div>
+  </div>
+  <!-- Main Content -->
+  <div class="main-content flex-1 flex flex-col overflow-hidden" id="main-content" style="transition:margin .2s;">
+    <header class="bg-white/70 backdrop-blur border-b border-gray-200 px-4 py-3 flex items-center gap-3 sticky top-0 z-30">
+      <button class="menu-toggle p-2 rounded-xl bg-teal-100 text-teal-800" id="menuToggle">☰</button>
+      <h2 class="font-bold text-gray-800 text-lg" id="page-title" style="font-family:'Syne',sans-serif;">—</h2>
+      <div class="ml-auto flex items-center gap-2">
+        <span class="text-xs text-teal-600 font-semibold hidden sm:block">⚗️ BondEdu · Kelompok 3 · UM</span>
+      </div>
+    </header>
+    <div id="page-content" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4"></div>
+  </div>
+</div>
+
+<script>
+// ========== APP STATE ==========
+let diskusiMessages = JSON.parse(localStorage.getItem('bondedu_diskusi')) || [
+  {user:"Sistem", role:"sistem", text:"💬 Selamat datang di forum diskusi BondEdu! Tanyakan materi ikatan kimia di sini.", time:"09:00"}
+];
+function saveDiskusi(){ localStorage.setItem('bondedu_diskusi', JSON.stringify(diskusiMessages)); }
+
+// ========== RESIZABLE SIDEBAR ==========
+const sidebar = document.getElementById('sidebar');
+const resizeHandle = document.getElementById('resizeHandle');
+let startX, startWidth;
+function resizeMouseDown(e){ if(window.innerWidth<=768)return; startX=e.clientX; startWidth=parseInt(getComputedStyle(sidebar).width,10); document.addEventListener('mousemove',resizeMouseMove); document.addEventListener('mouseup',resizeMouseUp); }
+function resizeMouseMove(e){ let w=startWidth+(e.clientX-startX); if(w<180)w=180; if(w>400)w=400; sidebar.style.width=w+'px'; sidebar.style.minWidth=w+'px'; }
+function resizeMouseUp(){ document.removeEventListener('mousemove',resizeMouseMove); document.removeEventListener('mouseup',resizeMouseUp); localStorage.setItem('sbWidth',sidebar.style.width); }
+if(resizeHandle) resizeHandle.addEventListener('mousedown', resizeMouseDown);
+const toggleBtn = document.getElementById('toggleSidebarBtn');
+let isCollapsed = false;
+function setCollapse(state){ if(window.innerWidth<=768)return; isCollapsed=state; if(isCollapsed)sidebar.classList.add('collapsed'); else sidebar.classList.remove('collapsed'); localStorage.setItem('sbCollapsed',isCollapsed); toggleBtn.innerHTML=isCollapsed?'☰ Buka':'◀ Sembunyikan'; }
+toggleBtn.addEventListener('click',()=>setCollapse(!isCollapsed));
+function autoCollapseSidebar(){ if(window.innerWidth<=768) sidebar.classList.remove('mobile-open'); else if(!isCollapsed) setCollapse(true); }
+const sw=localStorage.getItem('sbWidth'); if(sw&&window.innerWidth>768){ sidebar.style.width=sw; sidebar.style.minWidth=sw; }
+const sc=localStorage.getItem('sbCollapsed')==='true'; if(sc&&window.innerWidth>768) setCollapse(true);
+
+// ========== SOAL BANK ==========
+const soalSumatif=[
+  {q:"Ikatan yang terbentuk karena serah terima elektron antara logam dan nonlogam disebut...",opts:["Ikatan Kovalen","Ikatan Ion","Ikatan Logam","Ikatan Hidrogen"],correct:1,expl:"Ikatan ion terbentuk melalui transfer elektron dari logam ke nonlogam, menghasilkan kation dan anion."},
+  {q:"Senyawa NaCl terbentuk karena...",opts:["Na melepas 1 elektron ke Cl","Cl melepas 1 elektron ke Na","Pemakaian bersama elektron","Delokalisasi elektron"],correct:0,expl:"Na (logam) melepas 1 elektron menjadi Na⁺, Cl menerima 1 elektron menjadi Cl⁻."},
+  {q:"Pasangan unsur yang dapat membentuk ikatan kovalen nonpolar adalah...",opts:["H₂O","CO₂","Cl₂","HCl"],correct:2,expl:"Cl₂ terbentuk dari dua atom Cl yang identik, sehingga distribusi elektron simetris dan tidak ada dipol."},
+  {q:"Ikatan yang melibatkan dua pasang elektron bersama disebut...",opts:["Ikatan tunggal","Ikatan rangkap dua","Ikatan rangkap tiga","Ikatan datif"],correct:1,expl:"Ikatan rangkap dua (double bond) melibatkan 2 pasang elektron (4 elektron) yang dipakai bersama."},
+  {q:"Molekul air (H₂O) bersifat polar karena...",opts:["Atom H dan O sama elektronegatifannya","Bentuk molekul linear simetris","Perbedaan keelektronegatifan H dan O dan bentuk bengkok","Ikatan ionnya kuat"],correct:2,expl:"Perbedaan elektronegatifitas besar antara O dan H plus bentuk V/bengkok menyebabkan H₂O polar."},
+  {q:"Ikatan datif (koordinasi) terbentuk apabila...",opts:["Kedua atom menyumbang 1 elektron","Satu atom menyumbang kedua elektron","Terjadi serah terima elektron penuh","Atom logam melepas elektron"],correct:1,expl:"Ikatan datif: satu atom (donor) menyumbangkan keduanya pasangan elektron bebas ke atom lain (akseptor)."},
+  {q:"Senyawa yang memiliki ikatan hidrogen antarmolekulnya adalah...",opts:["CH₄","CCl₄","H₂O","N₂"],correct:2,expl:"H₂O membentuk ikatan hidrogen karena O sangat elektronegatif dan H terikat padanya."},
+  {q:"Elektron bebas pada logam bertanggung jawab atas...",opts:["Sifat isolator logam","Sifat konduktor dan kilap logam","Ikatan hidrogen logam","Sifat kerapuhan logam"],correct:1,expl:"Elektron bebas (terdelokalisasi) pada logam memungkinkan konduksi listrik dan panas, serta memberikan kilap."},
+  {q:"Bentuk molekul CH₄ (metana) adalah...",opts:["Linear","Planar segitiga","Tetrahedral","Segitiga piramida"],correct:2,expl:"C memiliki 4 pasang elektron ikatan dan 0 pasang bebas → bentuk tetrahedral (sudut ~109,5°)."},
+  {q:"Gaya van der Waals yang terkuat terdapat pada molekul...",opts:["He","H₂","I₂","F₂"],correct:2,expl:"I₂ memiliki massa molar dan jumlah elektron terbesar → gaya dispersi London terkuat di antara pilihan."}
+];
+const generateBankSoal=[
+  {q:"Ikatan ion terbentuk antara...",opts:["Nonlogam–Nonlogam","Logam–Logam","Logam–Nonlogam","Nonlogam–Metaloid"],correct:2,expl:"Ikatan ion terjadi antara logam (cenderung melepas e⁻) dan nonlogam (cenderung menangkap e⁻)."},
+  {q:"Molekul O₂ memiliki ikatan...",opts:["Tunggal","Rangkap dua","Rangkap tiga","Datif"],correct:1,expl:"O=O: dua atom O berbagi 2 pasang elektron → ikatan rangkap dua."},
+  {q:"Sifat fisik senyawa ion adalah...",opts:["Volatil, titik leleh rendah","Titik leleh tinggi, larut dalam air","Tidak larut air","Bersifat gas pada suhu ruang"],correct:1,expl:"Senyawa ion memiliki ikatan elektrostatik kuat → titik leleh tinggi; umumnya larut dalam pelarut polar seperti air."},
+  {q:"Ikatan kovalen polar terjadi karena...",opts:["Elektronegatifitas kedua atom sama","Elektronegatifitas berbeda, elektron lebih tertarik ke salah satu atom","Terjadi transfer elektron","Tidak ada penggunaan bersama elektron"],correct:1,expl:"Perbedaan elektronegatifitas → distribusi elektron tidak merata → timbul momen dipol."},
+  {q:"Jumlah pasangan elektron bebas (PEB) pada molekul NH₃ adalah...",opts:["0","1","2","3"],correct:1,expl:"N memiliki 5 elektron valensi, 3 dipakai berikatan dengan H → 1 PEB tersisa."},
+  {q:"Berdasarkan VSEPR, bentuk molekul BeCl₂ adalah...",opts:["Bengkok","Linear","Segitiga datar","Tetrahedral"],correct:1,expl:"Be memiliki 2 PEI dan 0 PEB → hibridisasi sp → linear dengan sudut 180°."},
+  {q:"Contoh ikatan kovalen rangkap tiga adalah...",opts:["O₂","CO₂","N₂","H₂O"],correct:2,expl:"N≡N: dua atom N berbagi 3 pasang elektron → ikatan rangkap tiga."},
+  {q:"Gaya antarmolekul yang paling lemah adalah...",opts:["Ikatan hidrogen","Gaya dipol-dipol","Gaya dispersi London","Ikatan ion"],correct:2,expl:"Gaya dispersi London (gaya London) adalah gaya van der Waals paling lemah, muncul dari dipol sesaat."}
+];
+
+// ========== SIMULASI DATA: 16 SENYAWA ==========
+const bondMolecules=[
+  {id:"nacl",name:"NaCl",icon:"🧂",formula:"NaCl",type:"ionic",electronegativity:2.1,desc:"Natrium klorida – ikatan ion tipikal",donors:"Na⁺, Cl⁻",color:"#f59e0b"},
+  {id:"mgcl2",name:"MgCl₂",icon:"⚗️",formula:"MgCl₂",type:"ionic",electronegativity:1.8,desc:"Magnesium klorida – ikatan ion",donors:"Mg²⁺, Cl⁻",color:"#f97316"},
+  {id:"cacl2",name:"CaCl₂",icon:"🪨",formula:"CaCl₂",type:"ionic",electronegativity:2.0,desc:"Kalsium klorida – ikatan ion",donors:"Ca²⁺, Cl⁻",color:"#eab308"},
+  {id:"h2",name:"H₂",icon:"🫧",formula:"H₂",type:"covalent_nonpolar",electronegativity:0,desc:"Hidrogen – kovalen nonpolar",donors:"H–H",color:"#06b6d4"},
+  {id:"cl2",name:"Cl₂",icon:"🟩",formula:"Cl₂",type:"covalent_nonpolar",electronegativity:0,desc:"Klorin – kovalen nonpolar",donors:"Cl–Cl",color:"#22c55e"},
+  {id:"o2",name:"O₂",icon:"💨",formula:"O₂",type:"covalent_nonpolar_double",electronegativity:0,desc:"Oksigen – kovalen rangkap dua nonpolar",donors:"O=O",color:"#84cc16"},
+  {id:"n2",name:"N₂",icon:"🌫️",formula:"N₂",type:"covalent_nonpolar_triple",electronegativity:0,desc:"Nitrogen – kovalen rangkap tiga nonpolar",donors:"N≡N",color:"#10b981"},
+  {id:"hcl",name:"HCl",icon:"⚡",formula:"HCl",type:"covalent_polar",electronegativity:1.0,desc:"Asam klorida – kovalen polar (ΔEN=1,0)",donors:"H–Cl",color:"#8b5cf6"},
+  {id:"h2o",name:"H₂O",icon:"💧",formula:"H₂O",type:"covalent_polar",electronegativity:1.4,desc:"Air – kovalen polar, bentuk bengkok",donors:"H–O–H",color:"#0ea5e9"},
+  {id:"nh3",name:"NH₃",icon:"🧪",formula:"NH₃",type:"covalent_polar",electronegativity:0.9,desc:"Amonia – kovalen polar, piramida segitiga",donors:"H₃N:",color:"#a78bfa"},
+  {id:"co2",name:"CO₂",icon:"🫧",formula:"CO₂",type:"covalent_nonpolar",electronegativity:0,desc:"Karbon dioksida – kovalen nonpolar (linear)",donors:"O=C=O",color:"#f472b6"},
+  {id:"ch4",name:"CH₄",icon:"🔥",formula:"CH₄",type:"covalent_nonpolar",electronegativity:0,desc:"Metana – kovalen nonpolar, tetrahedral",donors:"H₄C",color:"#fb923c"},
+  {id:"hf",name:"HF",icon:"⚠️",formula:"HF",type:"covalent_polar",electronegativity:1.9,desc:"Asam fluorida – kovalen polar sangat kuat (ΔEN=1,9)",donors:"H–F",color:"#ef4444"},
+  {id:"fe",name:"Fe",icon:"🔩",formula:"Fe",type:"metallic",electronegativity:0,desc:"Besi – ikatan logam, elektron terdelokalisasi",donors:"Fe·e⁻",color:"#64748b"},
+  {id:"cu",name:"Cu",icon:"🪙",formula:"Cu",type:"metallic",electronegativity:0,desc:"Tembaga – ikatan logam, konduktor terbaik",donors:"Cu·e⁻",color:"#b45309"},
+  {id:"bf3",name:"BF₃",icon:"🧲",formula:"BF₃",type:"covalent_datif",electronegativity:2.0,desc:"Boron trifluorida – akseptor untuk ikatan datif",donors:"F₃B:",color:"#0891b2"}
+];
+
+let currentBond = bondMolecules[3]; // H2 default
+let simCanvas = null, simCtx = null, simAnim = null, simParticles = [];
+let simW = 760, simH = 220;
+let dragAtom = null;
+
+function getBondTypeLabel(type){ const map={ionic:"Ikatan Ion",covalent_nonpolar:"Kovalen Nonpolar",covalent_nonpolar_double:"Kovalen Rangkap 2",covalent_nonpolar_triple:"Kovalen Rangkap 3",covalent_polar:"Kovalen Polar",metallic:"Ikatan Logam",covalent_datif:"Kovalen Datif"}; return map[type]||type; }
+function getBondColor(type){ const map={ionic:"#f59e0b",covalent_nonpolar:"#06b6d4",covalent_nonpolar_double:"#22c55e",covalent_nonpolar_triple:"#10b981",covalent_polar:"#8b5cf6",metallic:"#64748b",covalent_datif:"#0891b2"}; return map[type]||"#888"; }
+function getBondStrength(mol){ const s={ionic:90,covalent_nonpolar:60,covalent_nonpolar_double:75,covalent_nonpolar_triple:85,covalent_polar:65,metallic:50,covalent_datif:55}; return s[mol.type]||50; }
+function getPolarityPercent(mol){ return Math.min(100,Math.round((mol.electronegativity/3.3)*100)); }
+
+function buildSimParticles(mol){
+  simParticles=[];
+  const type=mol.type;
+  if(type==='metallic'){
+    const cols=5, rows=2;
+    const spacingX=simW/(cols+1), spacingY=simH/(rows+1);
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) simParticles.push({x:spacingX*(c+1),y:spacingY*(r+1),ox:spacingX*(c+1),oy:spacingY*(r+1),vx:0,vy:0,r:16,color:mol.color,label:mol.formula+'⁺',type:'cation',charge:1});
+    for(let i=0;i<28;i++) simParticles.push({x:Math.random()*simW,y:Math.random()*simH,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,r:4,color:'#facc15',label:'e⁻',type:'electron'});
+  } else if(type==='ionic'){
+    const midX=simW/2, midY=simH/2;
+    simParticles.push({x:midX-100,y:midY,ox:midX-100,oy:midY,vx:0,vy:0,r:15,color:'#0d9488',label:mol.name.substring(0,2)+'⁺',type:'ion-positive',isDragged:false});
+    simParticles.push({x:midX+100,y:midY,ox:midX+100,oy:midY,vx:0,vy:0,r:22,color:'#f59e0b',label:'Cl⁻',type:'ion-negative',isDragged:false});
+    simParticles.push({x:midX-100,y:midY,vx:0,vy:0,r:4,color:'#facc15',label:'e⁻',type:'transfer-electron',progress:0});
+  } else if(type.startsWith('covalent_polar')||type.startsWith('covalent_nonpolar')||type==='covalent_datif'){
+    const midX=simW/2, midY=simH/2;
+    if(mol.id==='h2o'){
+      simParticles.push({x:midX,y:midY-20,ox:midX,oy:midY-20,r:20,color:'#f87171',label:'O',type:'covalent-center',electronegativity:3.5});
+      simParticles.push({x:midX-80,y:midY+40,ox:midX-80,oy:midY+40,r:12,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+      simParticles.push({x:midX+80,y:midY+40,ox:midX+80,oy:midY+40,r:12,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+    } else if(mol.id==='nh3'){
+      simParticles.push({x:midX,y:midY,ox:midX,oy:midY,r:18,color:'#a78bfa',label:'N',type:'covalent-center',electronegativity:3.0});
+      simParticles.push({x:midX-70,y:midY-50,ox:midX-70,oy:midY-50,r:11,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+      simParticles.push({x:midX+70,y:midY-50,ox:midX+70,oy:midY-50,r:11,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+      simParticles.push({x:midX,y:midY+70,ox:midX,oy:midY+70,r:11,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+    } else if(mol.id==='co2'){
+      simParticles.push({x:midX,y:midY,ox:midX,oy:midY,r:16,color:'#94a3b8',label:'C',type:'covalent-center',electronegativity:2.5});
+      simParticles.push({x:midX-100,y:midY,ox:midX-100,oy:midY,r:18,color:'#f87171',label:'O',type:'covalent-outer',electronegativity:3.5});
+      simParticles.push({x:midX+100,y:midY,ox:midX+100,oy:midY,r:18,color:'#f87171',label:'O',type:'covalent-outer',electronegativity:3.5});
+    } else if(mol.id==='ch4'){
+      simParticles.push({x:midX,y:midY,ox:midX,oy:midY,r:17,color:'#fb923c',label:'C',type:'covalent-center',electronegativity:2.5});
+      simParticles.push({x:midX-60,y:midY-50,ox:midX-60,oy:midY-50,r:10,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+      simParticles.push({x:midX+60,y:midY-50,ox:midX+60,oy:midY-50,r:10,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+      simParticles.push({x:midX-60,y:midY+50,ox:midX-60,oy:midY+50,r:10,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+      simParticles.push({x:midX+60,y:midY+50,ox:midX+60,oy:midY+50,r:10,color:'#38bdf8',label:'H',type:'covalent-outer',electronegativity:2.1});
+    } else if(mol.type==='covalent_datif'){
+      simParticles.push({x:midX-80,y:midY,ox:midX-80,oy:midY,r:18,color:'#a78bfa',label:'N',type:'covalent-center',electronegativity:3.0});
+      simParticles.push({x:midX+80,y:midY,ox:midX+80,oy:midY,r:18,color:'#0891b2',label:'B',type:'covalent-outer',electronegativity:2.0});
+    } else {
+      const leftLabel=mol.formula.startsWith('H')?'H':(mol.id==='cl2'?'Cl':(mol.id==='o2'?'O':'N'));
+      const rightLabel=mol.formula.endsWith('2')?leftLabel:mol.formula.replace(leftLabel,'');
+      simParticles.push({x:midX-80,y:midY,ox:midX-80,oy:midY,vx:0,vy:0,r:leftLabel==='H'?12:20,color:leftLabel==='H'?'#38bdf8':'#34d399',label:leftLabel,type:'diatomic-left',electronegativity:leftLabel==='H'?2.1:(leftLabel==='Cl'?3.0:(leftLabel==='O'?3.5:3.0))});
+      simParticles.push({x:midX+80,y:midY,ox:midX+80,oy:midY,vx:0,vy:0,r:rightLabel==='F'?18:(rightLabel==='Cl'?22:(rightLabel==='H'?12:20)),color:rightLabel==='F'?'#f87171':(rightLabel==='Cl'?'#34d399':'#0ea5e9'),label:rightLabel,type:'diatomic-right',electronegativity:rightLabel==='F'?4.0:(rightLabel==='Cl'?3.0:(rightLabel==='H'?2.1:3.0))});
+    }
+  }
+}
+
+function drawSimFrame(){
+  if(!simCtx)return;
+  simCtx.clearRect(0,0,simW,simH);
+  simCtx.strokeStyle='rgba(255,255,255,0.04)'; simCtx.lineWidth=1;
+  for(let x=0;x<simW;x+=30){simCtx.beginPath();simCtx.moveTo(x,0);simCtx.lineTo(x,simH);simCtx.stroke();}
+  for(let y=0;y<simH;y+=30){simCtx.beginPath();simCtx.moveTo(0,y);simCtx.lineTo(simW,y);simCtx.stroke();}
+
+  const mol=currentBond;
+  if(mol.type==='metallic'){
+    const cations=simParticles.filter(p=>p.type==='cation');
+    const electrons=simParticles.filter(p=>p.type==='electron');
+    simCtx.strokeStyle='rgba(100,116,139,0.15)'; simCtx.lineWidth=2;
+    for(let i=0;i<cations.length;i++) for(let j=i+1;j<cations.length;j++){
+      const dx=cations[i].x-cations[j].x, dy=cations[i].y-cations[j].y, dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<150){simCtx.beginPath();simCtx.moveTo(cations[i].x,cations[i].y);simCtx.lineTo(cations[j].x,cations[j].y);simCtx.stroke();}
+    }
+    cations.forEach(p=>{
+      p.x=p.ox+(Math.random()-.5)*1.5; p.y=p.oy+(Math.random()-.5)*1.5;
+      simCtx.shadowBlur=15; simCtx.shadowColor=mol.color;
+      simCtx.beginPath(); simCtx.arc(p.x,p.y,p.r,0,Math.PI*2); simCtx.fillStyle=mol.color; simCtx.fill(); simCtx.shadowBlur=0;
+      simCtx.fillStyle='#ffffff'; simCtx.font='bold 11px DM Sans,sans-serif'; simCtx.textAlign='center'; simCtx.textBaseline='middle'; simCtx.fillText(p.label,p.x,p.y);
+    });
+    electrons.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<p.r||p.x>simW-p.r)p.vx*=-1; if(p.y<p.r||p.y>simH-p.r)p.vy*=-1;
+      simCtx.beginPath(); simCtx.arc(p.x,p.y,p.r,0,Math.PI*2); simCtx.fillStyle=p.color; simCtx.fill();
+    });
+  } else if(mol.type==='ionic'){
+    const pos=simParticles.find(p=>p.type==='ion-positive');
+    const neg=simParticles.find(p=>p.type==='ion-negative');
+    const elec=simParticles.find(p=>p.type==='transfer-electron');
+    if(pos&&neg&&elec){
+      const dx=neg.x-pos.x, dy=neg.y-pos.y, dist=Math.sqrt(dx*dx+dy*dy);
+      const minDist=pos.r+neg.r+30;
+      if(!pos.isDragged&&!neg.isDragged){
+        if(dist>minDist){const force=0.05*(dist-minDist);pos.x+=(dx/dist)*force;pos.y+=(dy/dist)*force;neg.x-=(dx/dist)*force;neg.y-=(dy/dist)*force;}
+        else if(dist<minDist){const push=0.1*(minDist-dist);pos.x-=(dx/dist)*push;pos.y-=(dy/dist)*push;neg.x+=(dx/dist)*push;neg.y+=(dy/dist)*push;}
+      }
+      simCtx.setLineDash([5,5]); simCtx.strokeStyle='rgba(245,158,11,0.6)'; simCtx.lineWidth=3;
+      simCtx.beginPath(); simCtx.moveTo(pos.x,pos.y); simCtx.lineTo(neg.x,neg.y); simCtx.stroke(); simCtx.setLineDash([]);
+      [pos,neg].forEach(p=>{
+        simCtx.shadowBlur=12; simCtx.shadowColor=p.color;
+        simCtx.beginPath(); simCtx.arc(p.x,p.y,p.r,0,Math.PI*2); simCtx.fillStyle=p.color; simCtx.fill(); simCtx.shadowBlur=0;
+        simCtx.fillStyle='#ffffff'; simCtx.font='bold 12px DM Sans,sans-serif'; simCtx.textAlign='center'; simCtx.textBaseline='middle'; simCtx.fillText(p.label,p.x,p.y);
+      });
+      elec.progress+=0.015; if(elec.progress>1)elec.progress=0;
+      elec.x=pos.x+dx*elec.progress; elec.y=pos.y+dy*elec.progress;
+      simCtx.beginPath(); simCtx.arc(elec.x,elec.y,elec.r,0,Math.PI*2); simCtx.fillStyle=elec.color; simCtx.shadowBlur=8; simCtx.shadowColor=elec.color; simCtx.fill(); simCtx.shadowBlur=0;
+    }
+  } else if(mol.type.startsWith('covalent_polar')||mol.type.startsWith('covalent_nonpolar')||mol.type==='covalent_datif'){
+    const centers=simParticles.filter(p=>p.type.includes('center')||p.type.includes('left'));
+    const outers=simParticles.filter(p=>p.type.includes('outer')||p.type.includes('right'));
+    const allAtoms=[...centers,...outers];
+    const targetBondDist=90;
+    for(let i=0;i<allAtoms.length;i++) for(let j=i+1;j<allAtoms.length;j++){
+      const a=allAtoms[i], b=allAtoms[j];
+      if(a.isDragged||b.isDragged)continue;
+      const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<150){const force=0.03*(dist-targetBondDist);a.x+=(dx/dist)*force;a.y+=(dy/dist)*force;b.x-=(dx/dist)*force;b.y-=(dy/dist)*force;}
+    }
+    allAtoms.forEach(a=>{if(a.x<a.r)a.x=a.r;if(a.x>simW-a.r)a.x=simW-a.r;if(a.y<a.r)a.y=a.r;if(a.y>simH-a.r)a.y=simH-a.r;});
+    allAtoms.forEach(p=>{
+      simCtx.beginPath(); simCtx.arc(p.x,p.y,p.r+15,0,Math.PI*2);
+      simCtx.fillStyle=p.type.includes('left')||p.label==='H'?'rgba(56,189,248,0.05)':'rgba(248,113,113,0.05)'; simCtx.fill();
+      simCtx.shadowBlur=10; simCtx.shadowColor=p.color;
+      simCtx.beginPath(); simCtx.arc(p.x,p.y,p.r,0,Math.PI*2); simCtx.fillStyle=p.color; simCtx.fill(); simCtx.shadowBlur=0;
+      simCtx.fillStyle='#ffffff'; simCtx.font='bold 12px DM Sans,sans-serif'; simCtx.textAlign='center'; simCtx.textBaseline='middle'; simCtx.fillText(p.label,p.x,p.y);
+    });
+    const time=Date.now()*0.0035;
+    const numElecs=mol.type.includes('double')?4:(mol.type.includes('triple')?6:2);
+    for(let i=0;i<centers.length;i++) for(let j=0;j<outers.length;j++){
+      const c=centers[i], o=outers[j];
+      const bias=mol.type.includes('polar')?0.25:0;
+      const electronegativeAtom=(c.electronegativity||2.5)>(o.electronegativity||2.5)?c:o;
+      const dx=o.x-c.x, dy=o.y-c.y, dist=Math.sqrt(dx*dx+dy*dy);
+      const midX=c.x+dx*(0.5+(electronegativeAtom===c?-bias:bias));
+      const midY=c.y+dy*(0.5+(electronegativeAtom===c?-bias:bias));
+      if(mol.type.includes('polar')&&dist>50){
+        simCtx.fillStyle='rgba(248,113,113,0.8)'; simCtx.font='bold 11px DM Sans';
+        simCtx.fillText('δ⁻',electronegativeAtom.x,electronegativeAtom.y-electronegativeAtom.r-8);
+        const electropositiveAtom=electronegativeAtom===c?o:c;
+        simCtx.fillStyle='rgba(56,189,248,0.8)'; simCtx.fillText('δ⁺',electropositiveAtom.x,electropositiveAtom.y-electropositiveAtom.r-8);
+      }
+      for(let k=0;k<numElecs;k++){
+        const offset=(k*Math.PI)/(numElecs/2);
+        const t=time+offset;
+        const scale=dist*0.35;
+        const ex=midX+Math.sin(t)*scale, ey=midY+Math.sin(t*2)*0.5*scale;
+        const angle=Math.atan2(dy,dx);
+        const rx=midX+(ex-midX)*Math.cos(angle)-(ey-midY)*Math.sin(angle);
+        const ry=midY+(ex-midX)*Math.sin(angle)+(ey-midY)*Math.cos(angle);
+        simCtx.beginPath(); simCtx.arc(rx,ry,4.5,0,Math.PI*2); simCtx.fillStyle='#facc15'; simCtx.shadowBlur=6; simCtx.shadowColor='#facc15'; simCtx.fill(); simCtx.shadowBlur=0;
+      }
+    }
+  }
+  simAnim=requestAnimationFrame(drawSimFrame);
+}
+
+function initSimCanvas(container){
+  if(simAnim){cancelAnimationFrame(simAnim);simAnim=null;}
+  const canvas=container.querySelector('#bond-canvas');
+  if(!canvas)return;
+  simCanvas=canvas;
+  simW=canvas.offsetWidth||760; canvas.width=simW; simH=canvas.height;
+  simCtx=canvas.getContext('2d');
+  buildSimParticles(currentBond);
+  setupInteractiveControls(canvas);
+  drawSimFrame();
+}
+
+function setupInteractiveControls(canvas){
+  function getMousePos(evt){const rect=canvas.getBoundingClientRect();return{x:evt.clientX-rect.left,y:evt.clientY-rect.top};}
+  function handleDown(x,y){
+    const clicked=simParticles.find(p=>{const dx=p.x-x,dy=p.y-y;return Math.sqrt(dx*dx+dy*dy)<p.r+10;});
+    if(clicked&&clicked.type!=='electron'&&clicked.type!=='transfer-electron'){dragAtom=clicked;dragAtom.isDragged=true;}
+  }
+  function handleMove(x,y){if(dragAtom){dragAtom.x=x;dragAtom.y=y;if(dragAtom.ox!==undefined){dragAtom.ox=x;dragAtom.oy=y;}}}
+  function handleUp(){if(dragAtom){dragAtom.isDragged=false;dragAtom=null;}}
+  canvas.onmousedown=function(e){const pos=getMousePos(e);handleDown(pos.x,pos.y);};
+  canvas.onmousemove=function(e){const pos=getMousePos(e);handleMove(pos.x,pos.y);};
+  canvas.onmouseup=handleUp; canvas.onmouseleave=handleUp;
+  canvas.ontouchstart=function(e){if(e.touches.length>0){const rect=canvas.getBoundingClientRect();handleDown(e.touches[0].clientX-rect.left,e.touches[0].clientY-rect.top);}};
+  canvas.ontouchmove=function(e){if(e.touches.length>0&&dragAtom){e.preventDefault();const rect=canvas.getBoundingClientRect();handleMove(e.touches[0].clientX-rect.left,e.touches[0].clientY-rect.top);}};
+  canvas.ontouchend=handleUp;
+}
+
+function updateSimPanel(container){
+  const mol=currentBond;
+  const typeColor=getBondColor(mol.type);
+  const strength=getBondStrength(mol);
+  const polarity=getPolarityPercent(mol);
+  const el=container.querySelector('#bond-info');
+  if(el) el.innerHTML=`
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="px-3 py-1 rounded-full text-xs font-bold text-white" style="background:${typeColor}">${getBondTypeLabel(mol.type)}</span>
+      <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">ΔEN = ${mol.electronegativity}</span>
+    </div>
+    <p class="text-sm text-gray-700 mb-3">${mol.desc}</p>
+    <div class="space-y-2">
+      <div>
+        <div class="flex justify-between text-xs font-semibold mb-1"><span>⚡ Kekuatan Ikatan</span><span class="text-teal-700">${strength}%</span></div>
+        <div class="w-full bg-gray-200 rounded-full h-3"><div class="h-3 rounded-full" style="width:${strength}%;background:linear-gradient(90deg,#0d9488,#0891b2);transition:width .5s;"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs font-semibold mb-1"><span>🔀 Polaritas</span><span class="text-violet-700">${polarity}%</span></div>
+        <div class="w-full bg-gray-200 rounded-full h-3"><div class="h-3 rounded-full" style="width:${polarity}%;background:linear-gradient(90deg,#8b5cf6,#ec4899);transition:width .5s;"></div></div>
+      </div>
+    </div>
+    <div class="mt-3 text-xs bg-teal-50 rounded-xl p-2 font-mono text-teal-800">Pasangan Ikatan: ${mol.donors}</div>
+  `;
+}
+
+function updateBondLegend(container,mol){
+  const leg=container.querySelector('#bond-legend');
+  if(!leg)return;
+  const items={
+    ionic:[{c:'#0d9488',l:'Logam Kation (M⁺)'},{c:'#f59e0b',l:'Nonlogam Anion (X⁻)'},{c:'#facc15',l:'Elektron ditransfer (e⁻)'}],
+    metallic:[{c:'#64748b',l:'Kation logam (M⁺)'},{c:'#facc15',l:'Lautan elektron (e⁻)'}],
+    covalent_polar:[{c:'#38bdf8',l:'Atom H / Elektropositif'},{c:'#f87171',l:'Atom Elektronegatif'},{c:'#facc15',l:'Elektron Bersama'}],
+    default:[{c:mol.color,l:'Inti Atom'},{c:'#facc15',l:'Elektron Bersama (e⁻)'}]
+  };
+  const list=(items[mol.type]||items.default);
+  leg.innerHTML=list.map(it=>`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:12px;height:12px;border-radius:50%;background:${it.c};display:inline-block;"></span>${it.l}</span>`).join('');
+}
+
+// ========== RENDER FUNCTIONS ==========
+function renderMateri(container){
+  container.innerHTML=`
+  <div class="glass-card p-6 mb-4">
+    <h2 class="text-2xl font-black text-teal-800 mb-1" style="font-family:'Syne',sans-serif;">📖 Materi Ikatan Kimia</h2>
+    <p class="text-gray-500 text-sm">Pelajari jenis-jenis ikatan kimia secara mendalam</p>
+  </div>
+  <div class="space-y-3">
+  ${[
+    {id:"ion",emoji:"⚡",title:"1. Ikatan Ion",color:"#f59e0b",
+     short:"Terbentuk antara logam dan nonlogam melalui serah-terima elektron.",
+     detail:`<p class="mb-2"><strong>Definisi:</strong> Ikatan ion terbentuk akibat gaya tarik elektrostatik antara kation (ion positif) dan anion (ion negatif).</p>
+     <p class="mb-2"><strong>Proses:</strong> Logam melepas elektron valensinya → kation. Nonlogam menerima elektron → anion.</p>
+     <p class="mb-2"><strong>Contoh:</strong> NaCl — Na melepas 1e⁻ → Na⁺, Cl menerima 1e⁻ → Cl⁻</p>
+     <p class="mb-2"><strong>Sifat senyawa ion:</strong></p>
+     <ul class="list-disc ml-5 space-y-1 text-sm"><li>Titik leleh dan titik didih tinggi</li><li>Keras dan rapuh</li><li>Larut dalam pelarut polar (air)</li><li>Menghantarkan listrik saat lelehan/larutan</li></ul>`},
+    {id:"kovalen",emoji:"🔗",title:"2. Ikatan Kovalen",color:"#0d9488",
+     short:"Terbentuk karena penggunaan bersama pasangan elektron antara dua nonlogam.",
+     detail:`<p class="mb-2"><strong>Definisi:</strong> Ikatan kovalen terbentuk ketika dua atom nonlogam berbagi satu atau lebih pasangan elektron.</p>
+     <p class="mb-2"><strong>Jenis-jenis:</strong></p>
+     <ul class="list-disc ml-5 space-y-1 text-sm mb-2"><li><strong>Tunggal (σ)</strong>: 1 pasang elektron dibagi. Contoh: H₂, HCl</li><li><strong>Rangkap dua</strong>: 2 pasang elektron. Contoh: O₂, CO₂</li><li><strong>Rangkap tiga</strong>: 3 pasang elektron. Contoh: N₂, C₂H₂</li><li><strong>Datif/Koordinasi</strong>: 1 atom menyumbang keduanya. Contoh: NH₃→BF₃</li></ul>
+     <p><strong>Polar vs Nonpolar:</strong> Jika ΔEN > 0 dan bentuk tidak simetris → polar. Contoh polar: H₂O, HF. Nonpolar: H₂, Cl₂.</p>`},
+    {id:"logam",emoji:"🔩",title:"3. Ikatan Logam",color:"#64748b",
+     short:"Kation logam dalam lautan elektron terdelokalisasi yang bebas bergerak.",
+     detail:`<p class="mb-2"><strong>Model:</strong> Atom logam melepas elektron valensi → kation logam dikelilingi oleh "lautan" elektron bebas yang terdelokalisasi.</p>
+     <p class="mb-2"><strong>Sifat akibat ikatan logam:</strong></p>
+     <ul class="list-disc ml-5 space-y-1 text-sm mb-2"><li>Konduktor listrik dan panas yang baik (elektron bebas)</li><li>Mengkilap (kilap logam)</li><li>Dapat ditempa (malleable) dan ditarik menjadi kawat (ductile)</li><li>Titik leleh umumnya tinggi (Fe, Cu)</li></ul>
+     <p><strong>Contoh:</strong> Fe (besi), Cu (tembaga), Al (aluminium), Au (emas)</p>`},
+    {id:"vsepr",emoji:"🔮",title:"4. Bentuk Molekul (VSEPR)",color:"#8b5cf6",
+     short:"Bentuk molekul ditentukan oleh tolakan pasangan elektron di sekitar atom pusat.",
+     detail:`<p class="mb-2"><strong>Teori VSEPR (Valence Shell Electron Pair Repulsion):</strong> Pasangan elektron (ikatan & bebas) tolak-menolak → menempati posisi sejauh mungkin.</p>
+     <table class="w-full text-xs border-collapse mt-2 mb-2">
+       <tr class="bg-teal-100"><th class="p-2 border">PEI</th><th class="p-2 border">PEB</th><th class="p-2 border">Bentuk</th><th class="p-2 border">Contoh</th></tr>
+       <tr><td class="p-2 border text-center">2</td><td class="p-2 border text-center">0</td><td class="p-2 border">Linear</td><td class="p-2 border">BeCl₂, CO₂</td></tr>
+       <tr><td class="p-2 border text-center">3</td><td class="p-2 border text-center">0</td><td class="p-2 border">Segitiga datar</td><td class="p-2 border">BF₃, SO₃</td></tr>
+       <tr><td class="p-2 border text-center">4</td><td class="p-2 border text-center">0</td><td class="p-2 border">Tetrahedral</td><td class="p-2 border">CH₄, CCl₄</td></tr>
+       <tr><td class="p-2 border text-center">4</td><td class="p-2 border text-center">1</td><td class="p-2 border">Piramida segitiga</td><td class="p-2 border">NH₃</td></tr>
+       <tr><td class="p-2 border text-center">4</td><td class="p-2 border text-center">2</td><td class="p-2 border">Bengkok (V)</td><td class="p-2 border">H₂O</td></tr>
+     </table>`},
+    {id:"antarmolekul",emoji:"🌐",title:"5. Gaya Antarmolekul",color:"#0891b2",
+     short:"Gaya yang bekerja di ANTARA molekul: ikatan H, dipol-dipol, gaya London.",
+     detail:`<p class="mb-2"><strong>Tiga jenis gaya antarmolekul (Van der Waals & H-bond):</strong></p>
+     <ul class="list-disc ml-5 space-y-2 text-sm mb-2"><li><strong>Ikatan Hidrogen:</strong> Terkuat. Terbentuk bila H terikat pada N, O, atau F yang sangat elektronegatif. Contoh: H₂O, HF, NH₃</li><li><strong>Gaya Dipol-Dipol:</strong> Antaramolekul polar. Ujung δ+ suatu molekul tertarik ujung δ- molekul lain. Contoh: HCl, SO₂</li><li><strong>Gaya Dispersi London:</strong> Terlemah. Dipol sesaat pada molekul nonpolar. Makin besar massa molar → makin kuat. Contoh: I₂, noble gas</li></ul>
+     <p><strong>Efek:</strong> Gaya antarmolekul menentukan titik didih, titik leleh, viskositas, tegangan permukaan.</p>`}
+  ].map(m=>`
+  <div class="theory-card glass-card p-4 border border-gray-100" onclick="toggleDetail('detail-${m.id}')">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style="background:${m.color}22;">${m.emoji}</div>
+        <div><h3 class="font-bold text-gray-800">${m.title}</h3><p class="text-xs text-gray-500">${m.short}</p></div>
+      </div>
+      <span class="text-teal-500 text-lg">▾</span>
+    </div>
+    <div class="detail-content" id="detail-${m.id}">${m.detail}</div>
+  </div>`).join('')}
+  </div>
+  <div class="glass-card p-5 mt-4">
+    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">📺 Video Pembelajaran</h3>
+    <div class="video-wrapper"><iframe src="https://www.youtube.com/embed/AXHmomXkRGE" title="Ikatan Kimia" frameborder="0" allowfullscreen></iframe></div>
+    <p class="text-xs text-gray-400 mt-2 text-center">Video penjelasan ikatan kimia dari YouTube</p>
+  </div>`;
+  lucide.createIcons();
+}
+
+function renderSimulasi(container){
+  container.innerHTML=`
+  <div class="glass-card p-6 mb-4">
+    <h2 class="text-2xl font-black text-teal-800 mb-1" style="font-family:'Syne',sans-serif;">⚗️ Simulasi Ikatan Kimia Interaktif</h2>
+    <p class="text-gray-500 text-sm">Pilih senyawa/molekul dan amati animasi partikel serta karakteristik ikatannya secara real-time</p>
+  </div>
+  <div class="glass-card p-6 mb-4">
+    <h3 class="text-base font-bold text-teal-700 mb-1 flex items-center gap-2">
+      <span>🔬 Visualisasi Partikel & Orbit Interaktif</span>
+      <span class="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-medium animate-pulse">💡 Bisa Di-Drag / Digeser</span>
+    </h3>
+    <p class="text-xs text-gray-400 mb-3">Klik dan seret atom di bawah untuk mereaksikan gaya interaksi ikatan secara langsung!</p>
+    <canvas id="bond-canvas" height="220" style="width:100%;border-radius:14px;background:#0f172a;display:block;cursor:grab;"></canvas>
+    <div id="bond-legend" class="flex flex-wrap gap-3 mt-3 text-xs justify-center text-gray-600 font-medium"></div>
+  </div>
+  <div class="glass-card p-6">
+    <div class="grid lg:grid-cols-2 gap-6">
+      <div>
+        <h3 class="font-bold text-gray-700 mb-2">Pilih Senyawa / Molekul (16 Pilihan)</h3>
+        <div id="bond-grid" class="grid grid-cols-4 gap-2 max-h-72 overflow-y-auto p-1 mb-4"></div>
+        <div id="bond-info" class="p-4 bg-teal-50 rounded-2xl text-sm text-gray-600">Klik senyawa untuk melihat detail ikatan.</div>
+      </div>
+      <div class="flex flex-col gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-gray-100">
+          <h4 class="font-bold text-gray-700 mb-3 flex items-center gap-2">🗂️ Perbandingan Jenis Ikatan</h4>
+          <table class="w-full text-xs">
+            <thead><tr class="bg-teal-50"><th class="p-2 text-left rounded-l">Jenis</th><th class="p-2">Antara</th><th class="p-2">Contoh</th><th class="p-2 rounded-r">Kekuatan</th></tr></thead>
+            <tbody>
+              ${[["Ion","Logam–Nonlogam","NaCl","★★★★★"],["Kov. Nonpolar","Nonlogam–Nonlogam (sama)","H₂, Cl₂","★★★"],["Kov. Polar","Nonlogam–Nonlogam (beda EN)","HCl, H₂O","★★★★"],["Logam","Logam–Logam","Fe, Cu","★★★★"],["Ikatan H","Mol. polar (N/O/F–H)","H₂O, HF","★★"],["Datif","Donor–Akseptor PEB","NH₃→BF₃","★★★"]].map(r=>`<tr class="border-b border-gray-50"><td class="p-2 font-semibold text-teal-700">${r[0]}</td><td class="p-2 text-gray-500">${r[1]}</td><td class="p-2 font-mono">${r[2]}</td><td class="p-2 text-amber-500">${r[3]}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-100">
+          <h4 class="font-bold text-gray-700 mb-2">📊 Keelektronegatifan Unsur Utama</h4>
+          ${[["F","4.0","#ef4444"],["O","3.5","#f97316"],["N","3.0","#f59e0b"],["Cl","3.0","#84cc16"],["C","2.5","#22c55e"],["H","2.1","#0ea5e9"],["Na","0.9","#8b5cf6"],["K","0.8","#ec4899"]].map(([el,en,col])=>`
+          <div class="flex items-center gap-2 mb-1"><span class="w-8 font-bold text-xs" style="color:${col}">${el}</span><div class="flex-1 bg-gray-100 rounded-full h-3"><div class="h-3 rounded-full" style="width:${(parseFloat(en)/4.0*100).toFixed(0)}%;background:${col};"></div></div><span class="text-xs text-gray-500 w-8">${en}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  const grid=container.querySelector('#bond-grid');
+  bondMolecules.forEach(mol=>{
+    const d=document.createElement('div'); d.className=`bond-card ${currentBond.id===mol.id?'active':''}`;
+    d.innerHTML=`<div class="text-xl">${mol.icon}</div><div class="text-xs font-bold mt-1">${mol.name}</div><div class="text-[9px] text-gray-400">${mol.formula}</div>`;
+    d.onclick=()=>{
+      currentBond=mol;
+      document.querySelectorAll('#bond-grid .bond-card').forEach(c=>c.classList.remove('active'));
+      d.classList.add('active');
+      updateSimPanel(container);
+      buildSimParticles(mol);
+      updateBondLegend(container,mol);
+    };
+    grid.appendChild(d);
+  });
+  updateSimPanel(container);
+  updateBondLegend(container,currentBond);
+  setTimeout(()=>initSimCanvas(container),50);
+  lucide.createIcons();
+}
+
+// ========== NAVIGASI & INIT APP ==========
+const menuItems=[
+  {id:'materi',icon:'book-open',label:'Materi',render:renderMateri},
+  {id:'simulasi',icon:'flask-conical',label:'Simulasi Ikatan',render:renderSimulasi}
+];
+
+function initApp(){
+  const menu=document.getElementById('sidebar-menu');
+  menu.innerHTML='';
+  menuItems.forEach(item=>{
+    const div=document.createElement('div'); div.className='sidebar-item'; div.dataset.page=item.id;
+    div.innerHTML=`<i data-lucide="${item.icon}" class="w-5 h-5"></i><span>${item.label}</span>`;
+    div.onclick=()=>{
+      document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active')); div.classList.add('active');
+      document.getElementById('page-title').innerText=item.label;
+      if(simAnim){cancelAnimationFrame(simAnim);simAnim=null;}
+      item.render(document.getElementById('page-content'));
+      lucide.createIcons();
+      if(item.id==='simulasi') setTimeout(()=>initSimCanvas(document.getElementById('page-content')),50);
+      autoCollapseSidebar();
+    };
+    menu.appendChild(div);
+  });
+  document.querySelector('.sidebar-item').click();
+  lucide.createIcons();
+}
+
+document.getElementById('menuToggle')?.addEventListener('click',()=>sidebar.classList.toggle('mobile-open'));
+
+window.toggleDetail=(id)=>{ const el=document.getElementById(id); if(el)el.classList.toggle('show'); };
+
+initApp();
+</script>
+</body>
+</html>
